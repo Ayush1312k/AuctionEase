@@ -1,0 +1,453 @@
+<% layout("layouts/boilerplate.ejs") %>
+
+<%
+  const isDirect = listing.listingType === "direct";
+  const activePrice = isDirect
+    ? (listing.price || 0)
+    : (listing.currentBid && listing.currentBid > 0 ? listing.currentBid : listing.price);
+  const bidCount = listing.bids ? listing.bids.length : 0;
+  const nowMs = Date.now();
+  const startMs = listing.startTime ? new Date(listing.startTime).getTime() : 0;
+  const endMs = listing.endTime ? new Date(listing.endTime).getTime() : 0;
+
+  let initialStatus = isDirect ? "Direct Sale" : "Live";
+  let initialStatusClass = isDirect ? "ae-pill-accent" : "ae-pill-live";
+  if (!isDirect && endMs && nowMs >= endMs) {
+    initialStatus = "Ended";
+    initialStatusClass = "ae-pill-ended";
+  } else if (!isDirect && startMs && nowMs < startMs) {
+    initialStatus = "Upcoming";
+    initialStatusClass = "ae-pill-soon";
+  }
+%>
+
+<nav aria-label="Breadcrumb" class="mb-4">
+  <a href="<%= isDirect ? '/listings/direct' : '/listings' %>" class="ae-btn ae-btn-ghost ae-btn-sm px-0">
+    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    Back to <%= isDirect ? 'Direct Sale' : 'Auctions' %>
+  </a>
+</nav>
+
+<div class="row g-4 g-lg-5 align-items-start">
+  <!-- Left Column: Image & Item Details -->
+  <div class="col-lg-6">
+    <div class="ae-card p-3 p-md-4 mb-4">
+      <div class="ae-img-frame ratio ratio-4x3 mb-3">
+        <img
+          id="main-listing-image"
+          src="<%= listing.image %>"
+          alt="<%= listing.title %>"
+          class="w-100 h-100 object-fit-cover"
+        />
+      </div>
+      <% if (listing.images && listing.images.length > 1) { %>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <% listing.images.forEach((imgPath, idx) => { %>
+            <button
+              type="button"
+              class="p-0 border-0 bg-transparent"
+              onclick="document.getElementById('main-listing-image').src='<%= imgPath %>'"
+              aria-label="View photo <%= idx + 1 %>"
+            >
+              <img
+                src="<%= imgPath %>"
+                alt="<%= listing.title %> thumbnail <%= idx + 1 %>"
+                style="width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-strong);"
+              />
+            </button>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-1">
+        <div class="d-flex flex-wrap gap-2">
+          <span class="ae-pill ae-pill-accent"><%= listing.category || 'Item' %></span>
+          <% if (listing.condition) { %>
+            <span class="ae-pill ae-pill-ended"><%= listing.condition %></span>
+          <% } %>
+        </div>
+        <div class="small ae-text-muted">
+          Listed by <strong class="text-dark"><%= listing.owner ? listing.owner.username : 'AuctionEase User' %></strong>
+        </div>
+      </div>
+    </div>
+
+    <% if (currUser && listing.owner && currUser._id.equals(listing.owner._id)) { %>
+      <div class="ae-card p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small fw-medium ae-text-muted">Owner controls</span>
+        <div class="d-flex gap-2">
+          <a href="/listings/<%= listing._id %>/edit" class="ae-btn ae-btn-secondary ae-btn-sm">
+            Edit Listing
+          </a>
+          <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE" class="d-inline">
+            <button type="submit" class="ae-btn ae-btn-secondary ae-btn-sm text-danger">
+              Delete
+            </button>
+          </form>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Right Column: Status, Bidding & AI Advisor -->
+  <div class="col-lg-6">
+    <div class="ae-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <span id="bid-status-pill" class="ae-pill <%= initialStatusClass %>"><%= initialStatus %></span>
+        <% if (!isDirect) { %>
+          <span class="small ae-text-muted tabular-nums"><%= bidCount %> <%= bidCount === 1 ? 'bid' : 'bids' %> placed</span>
+        <% } else { %>
+          <span class="small ae-text-muted">Fixed Price · Instant Purchase</span>
+        <% } %>
+      </div>
+
+      <h1 class="h2 mb-2"><%= listing.title %></h1>
+      <p class="ae-text-muted mb-4"><%= listing.description %></p>
+
+      <!-- Current Bid / Price & Time Left Summary -->
+      <div class="ae-surface-stone p-3 p-md-4 mb-4">
+        <div class="row g-3">
+          <div class="<%= isDirect ? 'col-12' : 'col-6' %>">
+            <div class="small ae-text-muted mb-1"><%= isDirect ? 'Fixed Price' : 'Current Bid' %></div>
+            <div class="fs-3 fw-semibold tabular-nums">
+              ₹<span id="current-price"><%= activePrice.toLocaleString("en-IN") %></span>
+            </div>
+          </div>
+          <% if (!isDirect) { %>
+            <div class="col-6 text-end">
+              <div class="small ae-text-muted mb-1">Time Left</div>
+              <div class="fs-5 fw-semibold tabular-nums" aria-live="polite">
+                <span id="countdown">Loading...</span>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <dl class="row small ae-text-muted mb-4 g-2">
+        <dt class="col-4 fw-medium">Location</dt>
+        <dd class="col-8 mb-0 text-dark"><%= listing.location %>, <%= listing.country %></dd>
+        <% if (!isDirect && listing.startTime && listing.endTime) { %>
+          <dt class="col-4 fw-medium">Starts</dt>
+          <dd class="col-8 mb-0"><%= new Date(listing.startTime).toLocaleString() %></dd>
+          <dt class="col-4 fw-medium">Ends</dt>
+          <dd class="col-8 mb-0"><%= new Date(listing.endTime).toLocaleString() %></dd>
+        <% } %>
+      </dl>
+
+      <% if (currUser) { %>
+        <% if (!isDirect) { %>
+          <!-- Quick Bid Increments -->
+          <div class="mb-3">
+            <div class="small fw-semibold ae-text-muted mb-2">Quick bid increments</div>
+            <div class="d-flex flex-wrap gap-2">
+              <form action="/bids/<%= listing._id %>" method="POST" class="d-inline">
+                <input type="hidden" name="increment" value="50" />
+                <button type="submit" class="ae-btn ae-btn-secondary ae-btn-sm bid-action-btn tabular-nums">+ ₹50</button>
+              </form>
+              <form action="/bids/<%= listing._id %>" method="POST" class="d-inline">
+                <input type="hidden" name="increment" value="100" />
+                <button type="submit" class="ae-btn ae-btn-secondary ae-btn-sm bid-action-btn tabular-nums">+ ₹100</button>
+              </form>
+              <form action="/bids/<%= listing._id %>" method="POST" class="d-inline">
+                <input type="hidden" name="increment" value="500" />
+                <button type="submit" class="ae-btn ae-btn-secondary ae-btn-sm bid-action-btn tabular-nums">+ ₹500</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Custom Bid Form -->
+          <form action="/bids/<%= listing._id %>" method="POST" class="mb-4">
+            <label for="custom-bid-input" class="form-label small fw-semibold ae-text-muted">Custom bid amount (₹)</label>
+            <div class="d-flex flex-column flex-sm-row gap-2">
+              <input
+                type="number"
+                id="custom-bid-input"
+                name="bidAmount"
+                min="<%= activePrice + 1 %>"
+                placeholder="Min ₹<%= activePrice + 1 %>"
+                class="form-control ae-input tabular-nums"
+                required
+              />
+              <button type="submit" class="ae-btn ae-btn-primary bid-action-btn flex-shrink-0">
+                Place Bid
+              </button>
+            </div>
+          </form>
+
+          <!-- AI Bid Advisor Panel -->
+          <div class="ae-surface-stone p-3 mb-4">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+              <span class="small fw-semibold">AI Bid Advisor</span>
+              <button type="button" id="ai-advisor-btn" class="ae-btn ae-btn-secondary ae-btn-sm">
+                Analyze Bid
+              </button>
+            </div>
+            <div id="ai-advisor-body" class="small ae-text-muted">
+              Get a recommended next bid, estimated fair ceiling, and win probability.
+            </div>
+          </div>
+        <% } %>
+
+        <!-- Settlement Buttons (Immediate for Direct Sale, Enabled After Bidding Ends for Auctions) -->
+        <div class="d-grid gap-2">
+          <button id="buy-now-btn" class="ae-btn ae-btn-primary" <%= isDirect ? '' : 'disabled' %>>
+            Buy Now · ₹<span id="buy-price" class="tabular-nums"><%= activePrice.toLocaleString("en-IN") %></span>
+          </button>
+          <button id="wallet-pay-btn" class="ae-btn ae-btn-secondary" <%= isDirect ? '' : 'disabled' %>>
+            Pay with Wallet · Balance ₹<span class="tabular-nums"><%= (currUser.walletBalance || 0).toLocaleString("en-IN") %></span>
+          </button>
+        </div>
+      <% } else { %>
+        <a href="/login" class="ae-btn ae-btn-primary w-100">
+          Log in to <%= isDirect ? 'Buy Now' : 'Place a Bid' %>
+        </a>
+      <% } %>
+    </div>
+
+    <!-- Bid History -->
+    <% if (listing.bids && listing.bids.length > 0) { %>
+      <div class="ae-card p-4">
+        <h2 class="h5 mb-3">Recent Bids (<%= listing.bids.length %>)</h2>
+        <ul class="list-unstyled mb-0">
+          <% listing.bids.slice().reverse().slice(0, 6).forEach((bid, idx) => { %>
+            <li class="d-flex justify-content-between align-items-center py-2 <%= idx > 0 ? 'border-top' : '' %>" style="border-color: var(--border-warm) !important;">
+              <div>
+                <div class="fw-medium small"><%= bid.bidder ? bid.bidder.username : 'Bidder' %></div>
+                <div class="small ae-text-muted"><%= new Date(bid.createdAt).toLocaleString() %></div>
+              </div>
+              <div class="fw-semibold tabular-nums">₹<%= bid.amount.toLocaleString("en-IN") %></div>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- Reviews Section -->
+<section class="mt-5 pt-4 border-top" style="border-color: var(--border-warm) !important;">
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="ae-card p-4">
+        <h2 class="h4 mb-3">Leave a Review</h2>
+        <form action="/listings/<%= listing._id %>/reviews" method="POST">
+          <div class="mb-3">
+            <label for="rating" class="form-label small fw-semibold ae-text-muted">Rating (1–5)</label>
+            <input type="range" min="1" max="5" value="5" id="rating" name="review[rating]" class="form-range" required />
+          </div>
+          <div class="mb-3">
+            <label for="comment" class="form-label small fw-semibold ae-text-muted">Comment</label>
+            <textarea name="review[comment]" class="form-control ae-input" id="comment" rows="3" placeholder="Share your experience..." required></textarea>
+          </div>
+          <button type="submit" class="ae-btn ae-btn-primary w-100">Submit Review</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="ae-card p-4">
+        <h2 class="h4 mb-3">Reviews (<%= listing.reviews ? listing.reviews.length : 0 %>)</h2>
+        <% if (!listing.reviews || listing.reviews.length === 0) { %>
+          <p class="ae-text-muted small mb-0">No reviews yet.</p>
+        <% } else { %>
+          <div class="row g-3">
+            <% listing.reviews.forEach((review) => { %>
+              <div class="col-md-6">
+                <div class="ae-surface-stone p-3 h-100">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <strong class="small">@<%= review.author ? review.author.username : 'User' %></strong>
+                    <span class="ae-pill ae-pill-soon tabular-nums"><%= review.rating %>/5</span>
+                  </div>
+                  <p class="small ae-text-muted mb-2"><%= review.comment %></p>
+                  <% if (currUser && review.author && currUser._id.equals(review.author._id)) { %>
+                    <form method="POST" action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE">
+                      <button type="submit" class="btn btn-link btn-sm text-danger p-0">Delete</button>
+                    </form>
+                  <% } %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const buyNowBtn = document.getElementById("buy-now-btn");
+    const walletPayBtn = document.getElementById("wallet-pay-btn");
+    const countdownEl = document.getElementById("countdown");
+    const statusPill = document.getElementById("bid-status-pill");
+    const bidActionBtns = document.querySelectorAll(".bid-action-btn");
+    const aiAdvisorBtn = document.getElementById("ai-advisor-btn");
+    const aiAdvisorBody = document.getElementById("ai-advisor-body");
+    const customBidInput = document.getElementById("custom-bid-input");
+    const currentPrice = <%= activePrice %>;
+
+    if (aiAdvisorBtn && aiAdvisorBody) {
+      aiAdvisorBtn.addEventListener("click", async () => {
+        const orig = aiAdvisorBtn.textContent;
+        aiAdvisorBtn.disabled = true;
+        aiAdvisorBtn.textContent = "Analyzing...";
+        try {
+          const res = await fetch("/api/ai/recommend-bid/<%= listing._id %>", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "AI advisor unavailable");
+
+          const dealClass =
+            data.deal_status === "Great Deal"
+              ? "ae-pill-live"
+              : data.deal_status === "Fair Value"
+              ? "ae-pill-soon"
+              : "ae-pill-accent";
+
+          let marketHtml = "";
+          if (data.market_data && data.market_data.sources && data.market_data.sources.length) {
+            const avgLine = data.market_data.market_avg
+              ? `Web Market Avg: <strong>₹${Number(data.market_data.market_avg).toLocaleString("en-IN")}</strong>`
+              : "Web Market Sources";
+            const srcLinks = data.market_data.sources
+              .map((s) => `<a href="${s.url}" target="_blank" rel="noopener" class="text-decoration-underline">${s.title}</a>`)
+              .join(" · ");
+            marketHtml = `<div class="small ae-text-muted mb-2">${avgLine}<br/>${srcLinks}</div>`;
+          }
+
+          aiAdvisorBody.innerHTML = `
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+              <span class="ae-pill ${dealClass}">${data.deal_status}</span>
+              <span class="ae-pill ae-pill-ended tabular-nums">Win chance: ${data.win_probability}%</span>
+            </div>
+            <div class="mb-2 text-dark tabular-nums">
+              <strong>Recommended Bid:</strong> ₹${Number(data.recommended_bid).toLocaleString("en-IN")}
+              &nbsp;·&nbsp;
+              <strong>Est. Fair Max:</strong> ₹${Number(data.estimated_fair_max).toLocaleString("en-IN")}
+            </div>
+            <p class="mb-2 ae-text-muted">${data.insight}</p>
+            ${marketHtml}
+            <button type="button" id="apply-ai-bid-btn" class="ae-btn ae-btn-primary ae-btn-sm">
+              Use ₹${Number(data.recommended_bid).toLocaleString("en-IN")}
+            </button>
+          `;
+
+          document.getElementById("apply-ai-bid-btn")?.addEventListener("click", () => {
+            if (customBidInput) {
+              customBidInput.value = Math.ceil(Number(data.recommended_bid));
+              customBidInput.focus();
+            }
+          });
+        } catch (err) {
+          aiAdvisorBody.innerHTML = `<span class="text-danger">${err.message}</span>`;
+        } finally {
+          aiAdvisorBtn.disabled = false;
+          aiAdvisorBtn.textContent = orig;
+        }
+      });
+    }
+
+    if (buyNowBtn) {
+      buyNowBtn.addEventListener("click", async () => {
+        try {
+          const res = await fetch("/payment/create-checkout-session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              listingId: "<%= listing._id %>",
+              title: "<%= listing.title.replace(/\"/g, '') %>",
+              description: "<%= (listing.description || '').replace(/\"/g, '') %>",
+              updatedPrice: currentPrice,
+            }),
+          });
+          const data = await res.json();
+          if (!data.url) throw new Error(data.error || "Checkout session creation failed.");
+          window.location.href = data.url;
+        } catch (err) {
+          alert("Payment failed: " + err.message);
+        }
+      });
+    }
+
+    if (walletPayBtn) {
+      walletPayBtn.addEventListener("click", async () => {
+        try {
+          const res = await fetch("/wallet/pay", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ price: currentPrice }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Wallet payment failed");
+          alert(`Paid ₹${currentPrice} from wallet. Remaining balance: ₹${data.remainingBalance}`);
+          window.location.reload();
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+    }
+
+    const isDirect = <%= isDirect ? 'true' : 'false' %>;
+    const startTime = new Date("<%= listing.startTime %>").getTime();
+    const endTime = new Date("<%= listing.endTime %>").getTime();
+
+    if (!isDirect && countdownEl) {
+      const updateTimer = () => {
+        const now = Date.now();
+        if (isNaN(endTime) || now >= endTime) {
+          countdownEl.textContent = "Bidding Ended";
+          if (statusPill) {
+            statusPill.textContent = "Ended";
+            statusPill.className = "ae-pill ae-pill-ended";
+          }
+          bidActionBtns.forEach((btn) => (btn.disabled = true));
+          if (buyNowBtn) buyNowBtn.disabled = false;
+          if (walletPayBtn) walletPayBtn.disabled = false;
+          return false;
+        }
+
+        if (!isNaN(startTime) && now < startTime) {
+          const untilStart = startTime - now;
+          const hrs = Math.floor(untilStart / (1000 * 60 * 60));
+          const mins = Math.floor((untilStart % (1000 * 60 * 60)) / (1000 * 60));
+          countdownEl.textContent = `Starts in ${hrs}h ${mins}m`;
+          if (statusPill) {
+            statusPill.textContent = "Upcoming";
+            statusPill.className = "ae-pill ae-pill-soon";
+          }
+          bidActionBtns.forEach((btn) => (btn.disabled = true));
+          return true;
+        }
+
+        const distance = endTime - now;
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+        countdownEl.textContent = days > 0
+          ? `${days}d ${hours}h ${minutes}m`
+          : `${hours}h ${minutes}m ${seconds}s`;
+
+        if (statusPill) {
+          if (distance < 3600 * 1000) {
+            statusPill.textContent = "Ending Soon";
+            statusPill.className = "ae-pill ae-pill-soon";
+          } else {
+            statusPill.textContent = "Live";
+            statusPill.className = "ae-pill ae-pill-live";
+          }
+        }
+        return true;
+      };
+
+      if (updateTimer()) {
+        const interval = setInterval(() => {
+          if (!updateTimer()) clearInterval(interval);
+        }, 1000);
+      }
+    }
+  });
+</script>

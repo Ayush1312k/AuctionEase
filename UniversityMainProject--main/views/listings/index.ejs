@@ -1,0 +1,232 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<section class="mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+    <div>
+      <p class="ae-eyebrow mb-2">Marketplace</p>
+      <h1 class="h1 mb-1">Active &amp; Upcoming Auctions</h1>
+      <p class="ae-text-muted mb-0">
+        Filter by category or search by title to compare current bids and remaining time.
+      </p>
+    </div>
+
+    <% if (currUser) { %>
+      <a href="/listings/new" class="ae-btn ae-btn-primary">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        List an Item
+      </a>
+    <% } %>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="ae-card p-3 mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md-8">
+        <label for="searchInput" class="form-label small fw-semibold ae-text-muted mb-1">Search auctions</label>
+        <input
+          type="search"
+          id="searchInput"
+          class="form-control ae-input"
+          placeholder="Search by item title or location..."
+        />
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="categoryFilter" class="form-label small fw-semibold ae-text-muted mb-1">Filter by category</label>
+        <input
+          type="search"
+          id="categoryFilter"
+          class="form-control ae-input"
+          placeholder="Type any category (e.g. Collectibles)..."
+        />
+      </div>
+    </div>
+  </div>
+</section>
+
+<% if (allListings.length === 0) { %>
+  <div class="ae-card p-5 text-center">
+    <h2 class="h3 mb-2">No listings yet</h2>
+    <p class="ae-text-muted mb-4">Be the first to list an item for auction.</p>
+    <a href="/listings/new" class="ae-btn ae-btn-primary">Create Listing</a>
+  </div>
+<% } else { %>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" id="listingsContainer">
+    <%
+      const nowMs = Date.now();
+      for (let listing of allListings) {
+        const startMs = listing.startTime ? new Date(listing.startTime).getTime() : 0;
+        const endMs = listing.endTime ? new Date(listing.endTime).getTime() : 0;
+        const activeBid = listing.currentBid && listing.currentBid > 0 ? listing.currentBid : (listing.price || 0);
+        const bidCount = listing.bids ? listing.bids.length : 0;
+
+        let statusLabel = "Live";
+        let statusClass = "ae-pill-live";
+        if (endMs && nowMs > endMs) {
+          statusLabel = "Ended";
+          statusClass = "ae-pill-ended";
+        } else if (startMs && nowMs < startMs) {
+          statusLabel = "Upcoming";
+          statusClass = "ae-pill-soon";
+        }
+    %>
+      <div
+        class="col listing-card"
+        data-title="<%= (listing.title || '').toLowerCase() %> <%= (listing.location || '').toLowerCase() %>"
+        data-category="<%= listing.category || 'Electronics' %>"
+      >
+        <article class="ae-card ae-card-interactive h-100 p-3 d-flex flex-column">
+          <div class="ae-img-frame ratio ratio-4x3 mb-3">
+            <img
+              src="<%= listing.image %>"
+              alt="<%= listing.title %>"
+              class="w-100 h-100 object-fit-cover"
+              loading="lazy"
+            />
+          </div>
+
+          <!-- Top Meta: Status + Category -->
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+            <span class="ae-pill <%= statusClass %> bid-status-pill">
+              <%= statusLabel %>
+            </span>
+            <span class="small ae-text-muted">
+              <%= listing.category || 'Item' %><%= listing.condition ? ` · ${listing.condition}` : '' %>
+            </span>
+          </div>
+
+          <h2 class="h5 mb-1 text-truncate"><%= listing.title %></h2>
+          <p class="small ae-text-muted mb-3">
+            <i class="fa-solid fa-location-dot me-1" aria-hidden="true"></i><%= listing.location || 'India' %>
+          </p>
+
+          <!-- Key Auction Metrics: Current Bid & Time Left -->
+          <div class="ae-surface-stone p-3 mb-3 mt-auto">
+            <div class="row g-2">
+              <div class="col-6">
+                <div class="small ae-text-muted">Current Bid</div>
+                <div class="fw-semibold tabular-nums">
+                  ₹<%= activeBid.toLocaleString("en-IN") %>
+                </div>
+                <div class="small ae-text-muted tabular-nums"><%= bidCount %> <%= bidCount === 1 ? 'bid' : 'bids' %></div>
+              </div>
+              <div class="col-6 text-end">
+                <div class="small ae-text-muted">Time Left</div>
+                <% if (listing.endTime) { %>
+                  <div
+                    class="fw-semibold tabular-nums countdown-timer"
+                    data-starttime="<%= listing.startTime ? new Date(listing.startTime).toISOString() : '' %>"
+                    data-endtime="<%= new Date(listing.endTime).toISOString() %>"
+                  >
+                    Loading...
+                  </div>
+                <% } else { %>
+                  <div class="small ae-text-muted">Not set</div>
+                <% } %>
+              </div>
+            </div>
+          </div>
+
+          <a href="/listings/<%= listing._id %>" class="ae-btn ae-btn-secondary w-100">
+            View &amp; Bid
+          </a>
+        </article>
+      </div>
+    <% } %>
+  </div>
+
+  <p id="emptyFilterState" class="ae-card p-4 text-center ae-text-muted mt-4 d-none">
+    No auctions match your current search or category filter.
+  </p>
+<% } %>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const listingCards = document.querySelectorAll(".listing-card");
+    const emptyState = document.getElementById("emptyFilterState");
+
+    function filterListings() {
+      const query = (searchInput?.value || "").trim().toLowerCase();
+      const category = (categoryFilter?.value || "").trim().toLowerCase();
+      let visibleCount = 0;
+
+      listingCards.forEach((card) => {
+        const title = card.getAttribute("data-title") || "";
+        const cardCat = (card.getAttribute("data-category") || "").toLowerCase();
+        const matchesSearch = !query || title.includes(query);
+        const matchesCat = !category || cardCat.includes(category);
+        const show = matchesSearch && matchesCat;
+        card.style.display = show ? "" : "none";
+        if (show) visibleCount++;
+      });
+
+      if (emptyState) {
+        emptyState.classList.toggle("d-none", visibleCount > 0);
+      }
+    }
+
+    searchInput?.addEventListener("input", filterListings);
+    categoryFilter?.addEventListener("input", filterListings);
+
+    const timers = document.querySelectorAll(".countdown-timer");
+    timers.forEach((timer) => {
+      const startAttr = timer.getAttribute("data-starttime");
+      const endAttr = timer.getAttribute("data-endtime");
+      const startTime = startAttr ? new Date(startAttr).getTime() : 0;
+      const endTime = new Date(endAttr).getTime();
+      const statusPill = timer.closest("article")?.querySelector(".bid-status-pill");
+
+      const updateCountdown = () => {
+        const now = Date.now();
+        if (isNaN(endTime) || now >= endTime) {
+          timer.textContent = "Ended";
+          if (statusPill) {
+            statusPill.textContent = "Ended";
+            statusPill.className = "ae-pill ae-pill-ended bid-status-pill";
+          }
+          return false;
+        }
+
+        if (startTime && now < startTime) {
+          const untilStart = startTime - now;
+          const hrs = Math.floor(untilStart / (1000 * 60 * 60));
+          const mins = Math.floor((untilStart % (1000 * 60 * 60)) / (1000 * 60));
+          timer.textContent = `Starts in ${hrs}h ${mins}m`;
+          if (statusPill) {
+            statusPill.textContent = "Upcoming";
+            statusPill.className = "ae-pill ae-pill-soon bid-status-pill";
+          }
+          return true;
+        }
+
+        const distance = endTime - now;
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+        timer.textContent = days > 0
+          ? `${days}d ${hours}h ${minutes}m`
+          : `${hours}h ${minutes}m ${seconds}s`;
+
+        if (statusPill) {
+          if (distance < 3600 * 1000) {
+            statusPill.textContent = "Ending Soon";
+            statusPill.className = "ae-pill ae-pill-soon bid-status-pill";
+          } else {
+            statusPill.textContent = "Live";
+            statusPill.className = "ae-pill ae-pill-live bid-status-pill";
+          }
+        }
+        return true;
+      };
+
+      if (updateCountdown()) {
+        const id = setInterval(() => {
+          if (!updateCountdown()) clearInterval(id);
+        }, 1000);
+      }
+    });
+  });
+</script>

@@ -1,0 +1,41 @@
+<% layout("layouts/boilerplate.ejs") %>
+
+<div class="row justify-content-center py-5">
+  <div class="col-md-7 col-lg-5">
+    <div class="ae-card p-4 p-md-5 text-center">
+      <div id="loader" class="py-3">
+        <div class="spinner-border" style="color: var(--accent-terracotta-dark);" role="status">
+          <span class="visually-hidden">Processing...</span>
+        </div>
+        <p class="small ae-text-muted mt-3 mb-0">Confirming payment...</p>
+      </div>
+
+      <div id="successContent" style="display: none;">
+        <span class="ae-pill ae-pill-live mb-3">Payment Confirmed</span>
+        <h1 class="h2 mb-2">Thank You</h1>
+        <% if (typeof paymentDetails !== 'undefined' && paymentDetails) { %>
+          <p class="ae-text-muted small mb-1">Item: <strong class="text-dark"><%= paymentDetails.title %></strong></p>
+          <p class="ae-text-muted small mb-4 tabular-nums">Amount Paid: <strong class="text-dark">₹<%= paymentDetails.amount.toFixed(2) %></strong></p>
+        <% } else { %>
+          <p class="ae-text-muted small mb-4">Your transaction has been completed.</p>
+        <% } %>
+
+        <div class="d-grid gap-2">
+          <a href="/listings" class="ae-btn ae-btn-primary">Browse Auctions</a>
+          <form action="/payment/download-invoice" method="GET">
+            <button class="ae-btn ae-btn-secondary w-100" type="submit">
+              Download Invoice (PDF)
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  setTimeout(() => {
+    document.getElementById("loader").style.display = "none";
+    document.getElementById("successContent").style.display = "block";
+  }, 900);
+</script>

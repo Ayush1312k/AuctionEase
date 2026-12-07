@@ -1,0 +1,220 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<section class="mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+    <div>
+      <p class="ae-eyebrow mb-2">Valuables &amp; Rare Finds</p>
+      <h1 class="h1 mb-1">Collectibles</h1>
+      <p class="ae-text-muted mb-0" style="max-width: 42rem;">
+        Curated valuables, antiques, vintage watches, art, and memorabilia—available via live auction or fixed-price direct sale.
+      </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <% if (currUser) { %>
+        <a href="/listings/new?category=Collectibles" class="ae-btn ae-btn-primary">
+          <i class="fa-solid fa-gavel" aria-hidden="true"></i>
+          Auction a Collectible
+        </a>
+        <a href="/listings/direct/new?category=Collectibles" class="ae-btn ae-btn-secondary">
+          Sell Directly
+        </a>
+      <% } else { %>
+        <a href="/login" class="ae-btn ae-btn-primary">Log in to List a Collectible</a>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Search & Format Filter -->
+  <div class="ae-card p-3 mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md-8">
+        <label for="collectibleSearchInput" class="form-label small fw-semibold ae-text-muted mb-1">Search collectibles</label>
+        <input
+          type="search"
+          id="collectibleSearchInput"
+          class="form-control ae-input"
+          placeholder="Search by title, maker, or location..."
+        />
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="collectibleTypeFilter" class="form-label small fw-semibold ae-text-muted mb-1">Sale format</label>
+        <select id="collectibleTypeFilter" class="form-select ae-input">
+          <option value="all">All Formats</option>
+          <option value="auction">Auctions Only</option>
+          <option value="direct">Direct Sale Only</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</section>
+
+<% if (collectibles.length === 0) { %>
+  <div class="ae-card p-5 text-center">
+    <h2 class="h3 mb-2">No collectibles listed yet</h2>
+    <p class="ae-text-muted mb-4">
+      List a collectible, antique, vintage watch, or rare item—either as an auction or a fixed-price direct sale.
+    </p>
+    <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+      <a href="/listings/new?category=Collectibles" class="ae-btn ae-btn-primary">Auction a Collectible</a>
+      <a href="/listings/direct/new?category=Collectibles" class="ae-btn ae-btn-secondary">Sell Collectible Directly</a>
+    </div>
+  </div>
+<% } else { %>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" id="collectiblesContainer">
+    <%
+      const nowMs = Date.now();
+      for (let item of collectibles) {
+        const isDirect = item.listingType === "direct";
+        const activePrice = isDirect
+          ? (item.price || 0)
+          : (item.currentBid && item.currentBid > 0 ? item.currentBid : (item.price || 0));
+        const bidCount = item.bids ? item.bids.length : 0;
+        const startMs = item.startTime ? new Date(item.startTime).getTime() : 0;
+        const endMs = item.endTime ? new Date(item.endTime).getTime() : 0;
+
+        let statusLabel = isDirect ? "Fixed Price" : "Live";
+        let statusClass = isDirect ? "ae-pill-accent" : "ae-pill-live";
+        if (!isDirect && endMs && nowMs >= endMs) {
+          statusLabel = "Ended";
+          statusClass = "ae-pill-ended";
+        } else if (!isDirect && startMs && nowMs < startMs) {
+          statusLabel = "Upcoming";
+          statusClass = "ae-pill-soon";
+        }
+    %>
+      <div
+        class="col collectible-card"
+        data-title="<%= (item.title || '').toLowerCase() %> <%= (item.brand || '').toLowerCase() %> <%= (item.location || '').toLowerCase() %>"
+        data-type="<%= isDirect ? 'direct' : 'auction' %>"
+      >
+        <article class="ae-card ae-card-interactive h-100 p-3 d-flex flex-column">
+          <div class="ae-img-frame ratio ratio-4x3 mb-3">
+            <img
+              src="<%= item.image %>"
+              alt="<%= item.title %>"
+              class="w-100 h-100 object-fit-cover"
+              loading="lazy"
+            />
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+            <span class="ae-pill <%= statusClass %> collectible-status-pill"><%= statusLabel %></span>
+            <span class="small ae-text-muted">
+              <%= item.category || 'Collectibles' %><%= item.condition ? ` · ${item.condition}` : '' %>
+            </span>
+          </div>
+
+          <h2 class="h5 mb-1 text-truncate"><%= item.title %></h2>
+          <p class="small ae-text-muted mb-3">
+            <i class="fa-solid fa-location-dot me-1" aria-hidden="true"></i><%= item.location || 'India' %>
+          </p>
+
+          <div class="ae-surface-stone p-3 mb-3 mt-auto">
+            <div class="row g-2 align-items-center">
+              <div class="<%= isDirect ? 'col-12 d-flex justify-content-between align-items-center' : 'col-6' %>">
+                <div class="small ae-text-muted"><%= isDirect ? 'Direct Price' : 'Current Bid' %></div>
+                <div class="fw-semibold tabular-nums">₹<%= activePrice.toLocaleString("en-IN") %></div>
+                <% if (!isDirect) { %>
+                  <div class="small ae-text-muted tabular-nums"><%= bidCount %> <%= bidCount === 1 ? 'bid' : 'bids' %></div>
+                <% } %>
+              </div>
+              <% if (!isDirect) { %>
+                <div class="col-6 text-end">
+                  <div class="small ae-text-muted">Time Left</div>
+                  <% if (item.endTime) { %>
+                    <div
+                      class="fw-semibold tabular-nums collectible-timer"
+                      data-starttime="<%= item.startTime ? new Date(item.startTime).toISOString() : '' %>"
+                      data-endtime="<%= new Date(item.endTime).toISOString() %>"
+                    >
+                      Loading...
+                    </div>
+                  <% } else { %>
+                    <div class="small ae-text-muted">Not set</div>
+                  <% } %>
+                </div>
+              <% } %>
+            </div>
+          </div>
+
+          <a href="/listings/<%= item._id %>" class="ae-btn <%= isDirect ? 'ae-btn-primary' : 'ae-btn-secondary' %> w-100">
+            <%= isDirect ? 'View & Buy Now' : 'View & Bid' %>
+          </a>
+        </article>
+      </div>
+    <% } %>
+  </div>
+
+  <p id="collectiblesEmptyState" class="ae-card p-4 text-center ae-text-muted mt-4 d-none">
+    No collectibles match your current filter.
+  </p>
+<% } %>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("collectibleSearchInput");
+    const typeFilter = document.getElementById("collectibleTypeFilter");
+    const cards = document.querySelectorAll(".collectible-card");
+    const emptyState = document.getElementById("collectiblesEmptyState");
+
+    function filterCollectibles() {
+      const q = (searchInput?.value || "").trim().toLowerCase();
+      const t = typeFilter?.value || "all";
+      let visible = 0;
+
+      cards.forEach((card) => {
+        const title = card.getAttribute("data-title") || "";
+        const type = card.getAttribute("data-type") || "auction";
+        const show = (!q || title.includes(q)) && (t === "all" || type === t);
+        card.style.display = show ? "" : "none";
+        if (show) visible++;
+      });
+
+      if (emptyState) emptyState.classList.toggle("d-none", visible > 0);
+    }
+
+    searchInput?.addEventListener("input", filterCollectibles);
+    typeFilter?.addEventListener("change", filterCollectibles);
+
+    document.querySelectorAll(".collectible-timer").forEach((timer) => {
+      const startAttr = timer.getAttribute("data-starttime");
+      const endAttr = timer.getAttribute("data-endtime");
+      const startTime = startAttr ? new Date(startAttr).getTime() : 0;
+      const endTime = new Date(endAttr).getTime();
+      const statusPill = timer.closest("article")?.querySelector(".collectible-status-pill");
+
+      const updateCountdown = () => {
+        const now = Date.now();
+        if (isNaN(endTime) || now >= endTime) {
+          timer.textContent = "Ended";
+          if (statusPill) {
+            statusPill.textContent = "Ended";
+            statusPill.className = "ae-pill ae-pill-ended collectible-status-pill";
+          }
+          return false;
+        }
+        if (startTime && now < startTime) {
+          const untilStart = startTime - now;
+          const hrs = Math.floor(untilStart / (1000 * 60 * 60));
+          const mins = Math.floor((untilStart % (1000 * 60 * 60)) / (1000 * 60));
+          timer.textContent = `Starts in ${hrs}h ${mins}m`;
+          return true;
+        }
+        const distance = endTime - now;
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+        timer.textContent = days > 0 ? `${days}d ${hours}h ${minutes}m` : `${hours}h ${minutes}m ${seconds}s`;
+        return true;
+      };
+
+      if (updateCountdown()) {
+        const id = setInterval(() => {
+          if (!updateCountdown()) clearInterval(id);
+        }, 1000);
+      }
+    });
+  });
+</script>

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables & secrets
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# User-uploaded listing images
+UniversityMainProject--main/public/uploads/*
+!UniversityMainProject--main/public/uploads/.gitkeep
+
+# Python cache & virtual environments
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+**/.venv/
+**/venv/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log

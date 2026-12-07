@@ -1,0 +1,36 @@
+<% layout("layouts/boilerplate") %>
+
+<div class="row justify-content-center py-4">
+  <div class="col-md-7 col-lg-5">
+    <div class="ae-card p-4 p-md-5">
+      <div class="mb-4">
+        <p class="ae-eyebrow mb-2">Wallet</p>
+        <h1 class="h2 mb-1">My Balance</h1>
+        <p class="ae-text-muted small mb-0">Add funds via Stripe to pay quickly when an auction ends.</p>
+      </div>
+
+      <div class="ae-surface-stone p-4 mb-4">
+        <div class="small ae-text-muted mb-1">Available Balance</div>
+        <div class="display-6 fw-semibold tabular-nums">₹<%= Number(balance || 0).toFixed(2) %></div>
+      </div>
+
+      <form action="/wallet/add" method="POST" class="d-flex flex-column gap-3">
+        <div>
+          <label for="wallet-amount" class="form-label small fw-semibold">Amount to add (₹)</label>
+          <input
+            id="wallet-amount"
+            type="number"
+            name="amount"
+            min="1"
+            placeholder="e.g. 500"
+            required
+            class="form-control ae-input tabular-nums"
+          />
+        </div>
+        <button type="submit" class="ae-btn ae-btn-primary w-100">
+          Add Funds via Stripe
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

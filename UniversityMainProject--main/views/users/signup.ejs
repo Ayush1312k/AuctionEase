@@ -1,0 +1,64 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="row justify-content-center py-4">
+  <div class="col-md-7 col-lg-5">
+    <div class="ae-card p-4 p-md-5">
+      <div class="mb-4">
+        <p class="ae-eyebrow mb-2">Get Started</p>
+        <h1 class="h2 mb-1">Create an Account</h1>
+        <p class="ae-text-muted small mb-0">Join AuctionEase to list items and place informed bids.</p>
+      </div>
+
+      <form action="/signup" method="POST" class="needs-validation" novalidate>
+        <div class="mb-3">
+          <label for="username" class="form-label small fw-semibold">Username</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            class="form-control ae-input"
+            placeholder="Choose a username"
+            required
+          />
+          <div class="valid-feedback">Looks good!</div>
+        </div>
+
+        <div class="mb-3">
+          <label for="email" class="form-label small fw-semibold">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            class="form-control ae-input"
+            placeholder="you@example.com"
+            required
+          />
+          <div class="invalid-feedback">Please enter a valid email.</div>
+        </div>
+
+        <div class="mb-4">
+          <label for="password" class="form-label small fw-semibold">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-control ae-input"
+            placeholder="Create a password"
+            required
+          />
+          <div class="invalid-feedback">Password is required.</div>
+        </div>
+
+        <button type="submit" class="ae-btn ae-btn-primary w-100 mb-3">
+          Sign up
+        </button>
+
+        <p class="text-center small ae-text-muted mb-0">
+          Already have an account? <a href="/login" class="fw-semibold text-decoration-underline" style="color: var(--accent-terracotta-dark);">Log in</a>
+        </p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="/js/script.js"></script>

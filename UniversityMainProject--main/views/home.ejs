@@ -1,0 +1,102 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<section class="py-3 py-md-5">
+  <div class="row align-items-center g-5">
+    <div class="col-lg-7">
+      <p class="ae-eyebrow mb-3">AI-Assisted Online Auctions</p>
+      <h1 class="display-4 fw-semibold mb-4">
+        Fair starting prices and clear bidding, from first offer to final gavel.
+      </h1>
+      <p class="fs-5 ae-text-muted mb-4" style="max-width: 38rem;">
+        AuctionEase pairs real-time countdowns and wallet checkout with automated price guidance—combining historical auction data, live market search, and photo quality checks.
+      </p>
+
+      <div class="d-flex flex-column flex-sm-row gap-3">
+        <a href="/listings" class="ae-btn ae-btn-primary">
+          Browse Live Auctions
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+        <% if (currUser) { %>
+          <a href="/listings/new" class="ae-btn ae-btn-secondary">
+            List an Item
+          </a>
+        <% } else { %>
+          <a href="/signup" class="ae-btn ae-btn-secondary">
+            Create an Account
+          </a>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="ae-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="ae-pill ae-pill-live">
+            <i class="fa-solid fa-circle" style="font-size: 0.45rem;" aria-hidden="true"></i>
+            Live Auction Preview
+          </span>
+          <span class="small ae-text-muted tabular-nums">Ends in 04h 18m</span>
+        </div>
+
+        <h2 class="h4 mb-2">Editorial Clarity on Every Listing</h2>
+        <p class="small ae-text-muted mb-4">
+          Every auction card highlights the three details buyers need most—without visual clutter.
+        </p>
+
+        <div class="ae-surface-stone p-3">
+          <div class="row g-3 text-start">
+            <div class="col-6">
+              <div class="small ae-text-muted">Current Bid</div>
+              <div class="fs-5 fw-semibold tabular-nums">₹14,500</div>
+            </div>
+            <div class="col-6">
+              <div class="small ae-text-muted">Bid Status</div>
+              <div class="fw-semibold" style="color: var(--status-live-text);">Active · 6 bids</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="my-4 my-md-5" style="border-color: var(--border-warm); opacity: 1;" />
+
+<section aria-labelledby="how-it-works-heading" class="pb-3">
+  <div class="mb-4">
+    <p class="ae-eyebrow mb-2">How It Works</p>
+    <h2 id="how-it-works-heading" class="h2 mb-0">Built for confident sellers and informed buyers</h2>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-4">
+      <article class="ae-card h-100 p-4">
+        <p class="ae-eyebrow mb-2">01 · Sellers</p>
+        <h3 class="h4 mb-2">AI Start-Price Guidance</h3>
+        <p class="ae-text-muted small mb-0">
+          Get a suggested starting bid and estimated ceiling based on item details, live web market prices, and photo quality.
+        </p>
+      </article>
+    </div>
+
+    <div class="col-md-4">
+      <article class="ae-card h-100 p-4">
+        <p class="ae-eyebrow mb-2">02 · Buyers</p>
+        <h3 class="h4 mb-2">Real-Time Bid Advisor</h3>
+        <p class="ae-text-muted small mb-0">
+          See current bid status, time remaining, win probability, and a recommended next increment before you commit.
+        </p>
+      </article>
+    </div>
+
+    <div class="col-md-4">
+      <article class="ae-card h-100 p-4">
+        <p class="ae-eyebrow mb-2">03 · Settlement</p>
+        <h3 class="h4 mb-2">Stripe &amp; Wallet Checkout</h3>
+        <p class="ae-text-muted small mb-0">
+          Pay directly via Stripe or from your AuctionEase wallet balance, with downloadable PDF invoices.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>

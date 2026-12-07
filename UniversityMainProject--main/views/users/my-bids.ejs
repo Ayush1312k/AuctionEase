@@ -1,0 +1,45 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="ae-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <p class="ae-eyebrow mb-1">Activity</p>
+      <h1 class="h3 mb-0">My Bids (<%= biddedListings.length %>)</h1>
+    </div>
+    <a href="/listings" class="ae-btn ae-btn-secondary ae-btn-sm">Browse Auctions</a>
+  </div>
+
+  <% if (biddedListings.length === 0) { %>
+    <p class="ae-text-muted small mb-0">You haven't placed any bids yet.</p>
+  <% } else { %>
+    <div class="row g-4">
+      <%
+        const nowMs = Date.now();
+        biddedListings.forEach(item => {
+          const endMs = item.endTime ? new Date(item.endTime).getTime() : 0;
+          const ended = endMs && nowMs >= endMs;
+      %>
+        <div class="col-md-6 col-lg-4">
+          <article class="ae-card p-3 h-100 d-flex flex-column">
+            <div class="ae-img-frame ratio ratio-4x3 mb-3">
+              <img src="<%= item.image %>" alt="<%= item.title %>" class="w-100 h-100 object-fit-cover" />
+            </div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="ae-pill <%= ended ? 'ae-pill-ended' : 'ae-pill-live' %>">
+                <%= ended ? 'Ended' : 'Live' %>
+              </span>
+              <span class="small ae-text-muted tabular-nums">
+                <%= item.endTime ? new Date(item.endTime).toLocaleDateString() : '' %>
+              </span>
+            </div>
+            <h2 class="h6 mb-1 text-truncate"><%= item.title %></h2>
+            <p class="small ae-text-muted mb-3 tabular-nums">
+              Current Bid: <strong class="text-dark">₹<%= (item.currentBid || item.price || 0).toLocaleString("en-IN") %></strong>
+            </p>
+            <a href="/listings/<%= item._id %>" class="ae-btn ae-btn-secondary ae-btn-sm mt-auto w-100">View Auction</a>
+          </article>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

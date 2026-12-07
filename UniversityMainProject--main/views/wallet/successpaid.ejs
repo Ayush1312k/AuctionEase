@@ -1,0 +1,20 @@
+<% layout("layouts/boilerplate.ejs") %>
+
+<div class="row justify-content-center py-5">
+  <div class="col-md-7 col-lg-5">
+    <div class="ae-card p-4 p-md-5 text-center">
+      <span class="ae-pill ae-pill-live mb-3">Top-Up Complete</span>
+      <h1 class="h2 mb-2">Funds Added</h1>
+      <p class="ae-text-muted small mb-1 tabular-nums">
+        Amount Added: <strong class="text-dark">₹<%= Number(amount || 0).toFixed(2) %></strong>
+      </p>
+      <p class="ae-text-muted small mb-4 tabular-nums">
+        New Balance: <strong class="text-dark">₹<%= Number(balance || 0).toFixed(2) %></strong>
+      </p>
+      <div class="d-grid gap-2">
+        <a href="/wallet" class="ae-btn ae-btn-primary">Go to Wallet</a>
+        <a href="/listings" class="ae-btn ae-btn-secondary">Browse Auctions</a>
+      </div>
+    </div>
+  </div>
+</div>

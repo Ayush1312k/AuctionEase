@@ -1,0 +1,37 @@
+<% layout("layouts/boilerplate.ejs") %>
+
+<div class="row justify-content-center py-4">
+  <div class="col-md-7 col-lg-5">
+    <div class="ae-card p-4 p-md-5">
+      <div class="mb-4">
+        <p class="ae-eyebrow mb-2">Stripe Top-Up</p>
+        <h1 class="h2 mb-1">Add Funds to Wallet</h1>
+        <p class="small ae-text-muted mb-0">
+          Current Balance: <strong class="text-dark tabular-nums">₹<%= Number(balance || 0).toFixed(2) %></strong>
+        </p>
+      </div>
+
+      <form action="/wallet/add" method="POST" class="d-flex flex-column gap-3">
+        <div>
+          <label for="add-amount" class="form-label small fw-semibold">Amount (₹)</label>
+          <input
+            id="add-amount"
+            type="number"
+            name="amount"
+            placeholder="Enter amount (₹)"
+            required
+            min="1"
+            class="form-control ae-input tabular-nums"
+          />
+        </div>
+        <button type="submit" class="ae-btn ae-btn-primary w-100">
+          Proceed to Payment
+        </button>
+      </form>
+
+      <p class="mt-4 small ae-text-muted mb-0">
+        Payments are securely processed via Stripe.
+      </p>
+    </div>
+  </div>
+</div>

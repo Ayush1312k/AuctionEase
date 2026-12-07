@@ -1,0 +1,127 @@
+<% layout("layouts/boilerplate.ejs") %>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <nav aria-label="Breadcrumb" class="mb-3">
+      <a href="/listings/<%= listing._id %>" class="ae-btn ae-btn-ghost ae-btn-sm px-0">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        Back to Listing
+      </a>
+    </nav>
+
+    <div class="ae-card p-4 p-md-5">
+      <div class="mb-4">
+        <p class="ae-eyebrow mb-2">Edit Auction</p>
+        <h1 class="h2 mb-1">Update Listing Details</h1>
+        <p class="ae-text-muted small mb-0">Modify item information, category, or starting price.</p>
+      </div>
+
+      <form method="POST" action="/listings/<%= listing._id %>?_method=PUT" novalidate class="needs-validation" enctype="multipart/form-data">
+        <div class="mb-3">
+          <label for="edit-title" class="form-label small fw-semibold">Title</label>
+          <input
+            id="edit-title"
+            type="text"
+            value="<%= listing.title %>"
+            name="listing[title]"
+            class="form-control ae-input"
+            required
+          />
+        </div>
+
+        <div class="mb-3">
+          <label for="edit-description" class="form-label small fw-semibold">Description</label>
+          <textarea
+            id="edit-description"
+            name="listing[description]"
+            class="form-control ae-input"
+            rows="3"
+            required
+          ><%= listing.description %></textarea>
+        </div>
+
+        <div class="mb-3">
+          <label for="edit-image" class="form-label small fw-semibold">Upload New Photo(s) <span class="ae-text-muted fw-normal">(optional)</span></label>
+          <div class="mb-2">
+            <img src="<%= listing.image %>" alt="Current item photo" style="width: 84px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-warm);" />
+          </div>
+          <input
+            id="edit-image"
+            type="file"
+            name="listingImages"
+            accept="image/*"
+            multiple
+            class="form-control ae-input"
+          />
+          <div class="form-text ae-text-muted">Leave empty to keep your existing photo(s).</div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label for="edit-price" class="form-label small fw-semibold">Price (₹)</label>
+            <input
+              id="edit-price"
+              type="number"
+              value="<%= listing.price %>"
+              name="listing[price]"
+              class="form-control ae-input tabular-nums"
+              required
+            />
+          </div>
+          <div class="col-md-4">
+            <label for="edit-category" class="form-label small fw-semibold">Category (Type any)</label>
+            <input
+              id="edit-category"
+              type="text"
+              value="<%= listing.category || '' %>"
+              name="listing[category]"
+              placeholder="e.g. Collectibles"
+              class="form-control ae-input"
+              required
+            />
+          </div>
+          <div class="col-md-4">
+            <label for="edit-condition" class="form-label small fw-semibold">Condition</label>
+            <select id="edit-condition" name="listing[condition]" class="form-select ae-input">
+              <% ['New', 'Used', 'Refurbished'].forEach(cond => { %>
+                <option value="<%= cond %>" <%= listing.condition === cond ? 'selected' : '' %>><%= cond %></option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label for="edit-location" class="form-label small fw-semibold">Location</label>
+            <input
+              id="edit-location"
+              type="text"
+              value="<%= listing.location %>"
+              name="listing[location]"
+              class="form-control ae-input"
+              required
+            />
+          </div>
+          <div class="col-md-6">
+            <label for="edit-country" class="form-label small fw-semibold">Country</label>
+            <input
+              id="edit-country"
+              type="text"
+              value="<%= listing.country %>"
+              name="listing[country]"
+              class="form-control ae-input"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row gap-2">
+          <a href="/listings/<%= listing._id %>" class="ae-btn ae-btn-secondary w-100">Cancel</a>
+          <button type="submit" class="ae-btn ae-btn-primary w-100">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="/js/script.js"></script>

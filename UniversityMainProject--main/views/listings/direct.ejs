@@ -1,0 +1,133 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<section class="mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+    <div>
+      <p class="ae-eyebrow mb-2">Direct Marketplace</p>
+      <h1 class="h1 mb-1">Buy Now · Direct Sale</h1>
+      <p class="ae-text-muted mb-0">
+        Fixed-price items from sellers who prefer instant purchase without auction bidding.
+      </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a href="/listings" class="ae-btn ae-btn-secondary">
+        View Auctions
+      </a>
+      <% if (currUser) { %>
+        <a href="/listings/direct/new" class="ae-btn ae-btn-primary">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          Sell Directly
+        </a>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Search & Category Filter -->
+  <div class="ae-card p-3 mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md-7">
+        <label for="directSearchInput" class="form-label small fw-semibold ae-text-muted mb-1">Search products</label>
+        <input
+          type="search"
+          id="directSearchInput"
+          class="form-control ae-input"
+          placeholder="Search by title or location..."
+        />
+      </div>
+      <div class="col-12 col-md-5">
+        <label for="directCategoryFilter" class="form-label small fw-semibold ae-text-muted mb-1">Filter by category</label>
+        <input
+          type="search"
+          id="directCategoryFilter"
+          class="form-control ae-input"
+          placeholder="Type any category (e.g. Collectibles, Books)..."
+        />
+      </div>
+    </div>
+  </div>
+</section>
+
+<% if (directListings.length === 0) { %>
+  <div class="ae-card p-5 text-center">
+    <h2 class="h3 mb-2">No direct sale products yet</h2>
+    <p class="ae-text-muted mb-4">List a product at a fixed price without running an auction.</p>
+    <a href="/listings/direct/new" class="ae-btn ae-btn-primary">Sell a Product Directly</a>
+  </div>
+<% } else { %>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" id="directContainer">
+    <% for (let item of directListings) { %>
+      <div
+        class="col direct-card"
+        data-title="<%= (item.title || '').toLowerCase() %> <%= (item.location || '').toLowerCase() %>"
+        data-category="<%= (item.category || '').toLowerCase() %>"
+      >
+        <article class="ae-card ae-card-interactive h-100 p-3 d-flex flex-column">
+          <div class="ae-img-frame ratio ratio-4x3 mb-3">
+            <img
+              src="<%= item.image %>"
+              alt="<%= item.title %>"
+              class="w-100 h-100 object-fit-cover"
+              loading="lazy"
+            />
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+            <span class="ae-pill ae-pill-accent">Fixed Price</span>
+            <span class="small ae-text-muted">
+              <%= item.category || 'General' %><%= item.condition ? ` · ${item.condition}` : '' %>
+            </span>
+          </div>
+
+          <h2 class="h5 mb-1 text-truncate"><%= item.title %></h2>
+          <p class="small ae-text-muted mb-3">
+            <i class="fa-solid fa-location-dot me-1" aria-hidden="true"></i><%= item.location || 'India' %>
+          </p>
+
+          <div class="ae-surface-stone p-3 mb-3 mt-auto">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="small ae-text-muted">Direct Price</span>
+              <span class="fs-5 fw-semibold tabular-nums">₹<%= (item.price || 0).toLocaleString("en-IN") %></span>
+            </div>
+          </div>
+
+          <a href="/listings/<%= item._id %>" class="ae-btn ae-btn-primary w-100">
+            View &amp; Buy Now
+          </a>
+        </article>
+      </div>
+    <% } %>
+  </div>
+
+  <p id="directEmptyState" class="ae-card p-4 text-center ae-text-muted mt-4 d-none">
+    No direct sale products match your search.
+  </p>
+<% } %>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("directSearchInput");
+    const catInput = document.getElementById("directCategoryFilter");
+    const cards = document.querySelectorAll(".direct-card");
+    const emptyState = document.getElementById("directEmptyState");
+
+    function filterDirect() {
+      const q = (searchInput?.value || "").trim().toLowerCase();
+      const c = (catInput?.value || "").trim().toLowerCase();
+      let visible = 0;
+
+      cards.forEach((card) => {
+        const title = card.getAttribute("data-title") || "";
+        const cat = card.getAttribute("data-category") || "";
+        const show = (!q || title.includes(q)) && (!c || cat.includes(c));
+        card.style.display = show ? "" : "none";
+        if (show) visible++;
+      });
+
+      if (emptyState) emptyState.classList.toggle("d-none", visible > 0);
+    }
+
+    searchInput?.addEventListener("input", filterDirect);
+    catInput?.addEventListener("input", filterDirect);
+  });
+</script>

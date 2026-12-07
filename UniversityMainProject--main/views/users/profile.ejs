@@ -1,0 +1,73 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="ae-card p-4">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <div
+          class="d-flex align-items-center justify-content-center fw-semibold"
+          style="width: 56px; height: 56px; border-radius: var(--radius-md); background-color: var(--bg-stone); border: 1px solid var(--border-strong); font-size: 1.25rem;"
+        >
+          <%= user.username.charAt(0).toUpperCase() %>
+        </div>
+        <div>
+          <h1 class="h4 mb-0"><%= user.username %></h1>
+          <p class="small ae-text-muted mb-0"><%= user.email %></p>
+        </div>
+      </div>
+
+      <div class="ae-surface-stone p-3 mb-4">
+        <div class="small ae-text-muted">Wallet Balance</div>
+        <div class="fs-4 fw-semibold tabular-nums">₹<%= (user.walletBalance || 0).toLocaleString("en-IN") %></div>
+      </div>
+
+      <div class="d-grid gap-2">
+        <a href="/wallet" class="ae-btn ae-btn-primary">Manage Wallet</a>
+        <a href="/my-bids" class="ae-btn ae-btn-secondary">View My Bids</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="ae-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+          <p class="ae-eyebrow mb-1">Seller Dashboard</p>
+          <h2 class="h4 mb-0">My Listings (<%= myListings.length %>)</h2>
+        </div>
+        <a href="/listings/new" class="ae-btn ae-btn-primary ae-btn-sm">New Listing</a>
+      </div>
+
+      <% if (myListings.length === 0) { %>
+        <p class="ae-text-muted small mb-0">You haven't created any listings yet.</p>
+      <% } else { %>
+        <div class="row g-3">
+          <%
+            const nowMs = Date.now();
+            myListings.forEach(item => {
+              const endMs = item.endTime ? new Date(item.endTime).getTime() : 0;
+              const ended = endMs && nowMs >= endMs;
+          %>
+            <div class="col-md-6">
+              <article class="ae-surface-stone p-3 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="ae-pill <%= ended ? 'ae-pill-ended' : 'ae-pill-live' %>">
+                    <%= ended ? 'Ended' : 'Live' %>
+                  </span>
+                  <span class="small ae-text-muted tabular-nums">
+                    <%= item.bids ? item.bids.length : 0 %> bids
+                  </span>
+                </div>
+                <h3 class="h6 mb-1 text-truncate"><%= item.title %></h3>
+                <div class="small ae-text-muted mb-3 tabular-nums">
+                  Current Bid: <strong class="text-dark">₹<%= (item.currentBid || item.price || 0).toLocaleString("en-IN") %></strong>
+                </div>
+                <a href="/listings/<%= item._id %>" class="ae-btn ae-btn-secondary ae-btn-sm mt-auto w-100">Open Listing</a>
+              </article>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>

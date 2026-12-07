@@ -1,0 +1,265 @@
+<% layout("/layouts/boilerplate.ejs") %>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <nav aria-label="Breadcrumb" class="mb-3">
+      <a href="/listings" class="ae-btn ae-btn-ghost ae-btn-sm px-0">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        Back to Auctions
+      </a>
+    </nav>
+
+    <div class="ae-card p-4 p-md-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+        <div>
+          <p class="ae-eyebrow mb-2">New Auction · Collectibles &amp; Any Category</p>
+          <h1 class="h2 mb-1">List an Item for Auction</h1>
+          <p class="ae-text-muted small mb-0">
+            Type any category (such as Collectibles, Electronics, or Art), upload photos, and use AI Price Suggest.
+          </p>
+        </div>
+        <a href="/listings/direct/new" class="ae-btn ae-btn-secondary ae-btn-sm">
+          Sell Directly (No Auction)
+        </a>
+      </div>
+
+      <form action="/listings" novalidate class="needs-validation" method="POST" enctype="multipart/form-data">
+        <div class="mb-3">
+          <label for="listing-title" class="form-label small fw-semibold">Title</label>
+          <input
+            id="listing-title"
+            type="text"
+            name="listing[title]"
+            placeholder="e.g. Apple iPhone 14 Pro (128GB)"
+            class="form-control ae-input"
+            required
+          />
+        </div>
+
+        <div class="mb-3">
+          <label for="listing-description" class="form-label small fw-semibold">Description</label>
+          <textarea
+            id="listing-description"
+            name="listing[description]"
+            placeholder="Describe condition, included accessories, and key details..."
+            rows="3"
+            class="form-control ae-input"
+            required
+          ></textarea>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label for="category" class="form-label small fw-semibold">Category (Type any)</label>
+            <input
+              id="category"
+              type="text"
+              name="listing[category]"
+              value="<%= typeof defaultCategory !== 'undefined' ? defaultCategory : '' %>"
+              placeholder="e.g. Collectibles, Electronics"
+              class="form-control ae-input"
+              required
+            />
+          </div>
+          <div class="col-md-4">
+            <label for="brand" class="form-label small fw-semibold">Brand / Maker</label>
+            <input
+              id="brand"
+              type="text"
+              name="listing[brand]"
+              placeholder="e.g. Apple, Seiko, NoBrand"
+              class="form-control ae-input"
+              required
+            />
+          </div>
+          <div class="col-md-4">
+            <label for="condition" class="form-label small fw-semibold">Condition</label>
+            <select id="condition" class="form-select ae-input" name="listing[condition]" required>
+              <option value="">Select</option>
+              <option>New</option>
+              <option>Used</option>
+              <option>Refurbished</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label for="listing-image" class="form-label small fw-semibold">Upload Item Photo(s)</label>
+          <input
+            id="listing-image"
+            type="file"
+            name="listingImages"
+            accept="image/*"
+            multiple
+            class="form-control ae-input"
+            required
+          />
+          <div class="form-text ae-text-muted">Upload 1 or up to 5 photos (JPG, PNG, WebP, max 5MB each).</div>
+          <div id="image-preview-grid" class="d-flex flex-wrap gap-2 mt-2"></div>
+        </div>
+
+        <!-- AI Price Suggestion Box -->
+        <div class="ae-surface-stone p-3 p-md-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h2 class="h6 fw-semibold mb-0">AI Price Suggestion</h2>
+              <p class="small ae-text-muted mb-0">Uses XGBoost, live web search, and local photo quality scan.</p>
+            </div>
+            <button type="button" id="aiSuggestBtn" class="ae-btn ae-btn-secondary ae-btn-sm">
+              AI Price Suggest
+            </button>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="aiSuggestedStart" class="form-label small ae-text-muted">Suggested Start Bid</label>
+              <input type="text" id="aiSuggestedStart" class="form-control ae-input tabular-nums" readonly placeholder="₹—" />
+            </div>
+            <div class="col-md-6">
+              <label for="aiSuggestedMax" class="form-label small ae-text-muted">Estimated Max Bid</label>
+              <input type="text" id="aiSuggestedMax" class="form-control ae-input tabular-nums" readonly placeholder="₹—" />
+            </div>
+          </div>
+
+          <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" id="useSuggestedPrice" />
+            <label class="form-check-label small fw-medium" for="useSuggestedPrice">
+              Use suggested start price
+            </label>
+          </div>
+          <div id="aiMarketInfo"></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label for="price" class="form-label small fw-semibold">Starting Price (₹)</label>
+            <input
+              name="listing[price]"
+              id="price"
+              type="number"
+              min="1"
+              placeholder="1200"
+              class="form-control ae-input tabular-nums"
+              required
+            />
+          </div>
+          <div class="col-md-8">
+            <label for="listing-country" class="form-label small fw-semibold">Country</label>
+            <input
+              id="listing-country"
+              name="listing[country]"
+              placeholder="India"
+              class="form-control ae-input"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="locationInput" class="form-label small fw-semibold">Location</label>
+          <div class="d-flex flex-column flex-sm-row gap-2">
+            <input
+              type="text"
+              name="listing[location]"
+              id="locationInput"
+              class="form-control ae-input"
+              placeholder="Vadodara, Gujarat"
+              required
+            />
+            <button type="button" id="getLocationBtn" class="ae-btn ae-btn-secondary flex-shrink-0">
+              Auto-fill Location
+            </button>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label for="listing-start" class="form-label small fw-semibold">Bidding Start</label>
+            <input id="listing-start" type="datetime-local" name="listing[startTime]" class="form-control ae-input" required />
+          </div>
+          <div class="col-md-6">
+            <label for="listing-end" class="form-label small fw-semibold">Bidding End</label>
+            <input id="listing-end" type="datetime-local" name="listing[endTime]" class="form-control ae-input" required />
+          </div>
+        </div>
+
+        <button type="submit" class="ae-btn ae-btn-primary w-100">
+          Publish Listing
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div
+  id="ai-metadata"
+  data-seller-rating="<%= typeof sellerRating !== 'undefined' ? sellerRating : 4.5 %>"
+  data-similar-items="<%= typeof similarCount !== 'undefined' ? similarCount : 3 %>"
+></div>
+
+<script src="/js/script.js"></script>
+<script>
+  document.getElementById("getLocationBtn")?.addEventListener("click", async () => {
+    const locationInput = document.getElementById("locationInput");
+    if (!navigator.geolocation) return alert("Geolocation not supported.");
+    locationInput.placeholder = "Getting location...";
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude: lat, longitude: lon } = pos.coords;
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`);
+          const data = await res.json();
+          const { city, town, village, state, country } = data.address;
+          locationInput.value = [city || town || village, state, country].filter(Boolean).join(", ");
+        } catch {
+          locationInput.placeholder = "Vadodara, Gujarat";
+        }
+      },
+      () => {
+        alert("Unable to retrieve location.");
+        locationInput.placeholder = "Vadodara, Gujarat";
+      }
+    );
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const aiStart = document.getElementById("aiSuggestedStart");
+    const price = document.getElementById("price");
+    const checkbox = document.getElementById("useSuggestedPrice");
+    if (!aiStart || !price || !checkbox) return;
+
+    const syncPrice = () => {
+      if (checkbox.checked) {
+        price.value = aiStart.value.replace(/[^\d.]/g, "");
+      }
+    };
+
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) syncPrice();
+      else price.value = "";
+    });
+    aiStart.addEventListener("input", syncPrice);
+
+    const fileInput = document.getElementById("listing-image");
+    const previewGrid = document.getElementById("image-preview-grid");
+    fileInput?.addEventListener("change", () => {
+      if (!previewGrid) return;
+      previewGrid.innerHTML = "";
+      Array.from(fileInput.files || []).slice(0, 5).forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = document.createElement("img");
+          img.src = e.target.result;
+          img.alt = file.name;
+          img.style.width = "72px";
+          img.style.height = "72px";
+          img.style.objectFit = "cover";
+          img.style.borderRadius = "8px";
+          img.style.border = "1px solid var(--border-warm)";
+          previewGrid.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+  });
+</script>
